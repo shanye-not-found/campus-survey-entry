@@ -1,8 +1,11 @@
 {
     "schema_version":  1,
-    "state":  "stopped",
-    "updated_at":  "2026-12-08T05:48:17.3615463Z",
+    "state":  "started",
+    "updated_at":  "2026-12-08T05:50:15.2885969Z",
     "addresses":  [
-
+                      {
+                          "label":  "WLAN",
+                          "url":  "http://10.31.94.172:5173"
+                      }
                   ]
 }
