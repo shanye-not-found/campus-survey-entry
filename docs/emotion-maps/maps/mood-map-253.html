@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'">
+  <title>我的 14 天情绪地图 · 龙大「慢游」日记</title>
+  <style>
+    :root {color-scheme:light; --ink:#213a30; --muted:#47675a; --forest:#205340; --paper:#f7f6ed; --line:#cdd9cc; font-family:"Microsoft YaHei UI","PingFang SC",system-ui,sans-serif}
+    * {box-sizing:border-box}
+    body {margin:0;background:var(--paper);color:var(--ink);line-height:1.6}
+    main {max-width:1232px;margin:auto;padding:clamp(20px,4vw,48px) clamp(14px,3vw,36px) 42px}
+    .back-link {display:inline-flex;align-items:center;gap:6px;margin-bottom:11px;color:var(--forest);font-size:.85rem;text-decoration:none}
+    .back-link:hover,.back-link:focus-visible {text-decoration:underline;text-underline-offset:3px}
+    .back-link[hidden] {display:none}
+    header {display:flex;align-items:end;justify-content:space-between;gap:12px 32px;margin-bottom:20px;flex-wrap:wrap}
+    .edition,.date,.tag {font-size:.78rem;font-weight:650;letter-spacing:.08em;color:var(--muted)}
+    h1,h2,h3,p {margin:0}
+    h1 {font-size:clamp(32px,5.6vw,66px);line-height:1.2;letter-spacing:-.045em;margin-top:4px}
+    .name {max-width:28ch;color:var(--muted);overflow-wrap:anywhere}
+    button {font:inherit;color:inherit;cursor:pointer}
+    button:focus-visible {outline:3px solid #843b21;outline-offset:3px}
+    .frame {position:relative;background:#e6eedf;border:1px solid #bdcdbd;border-radius:19px;overflow:hidden}
+    .stage {position:relative}
+    .map-image {display:block;width:100%;height:auto}
+    .pin {position:absolute;z-index:2;transform:translate(-50%,-50%);width:26px;height:26px;padding:0;border:2px solid #fff;border-radius:50%;background:#2b603f;color:white;font-size:.72rem;font-weight:750;line-height:1;box-shadow:0 2px 5px #233a3066}
+    .pin[aria-pressed="true"] {z-index:3;background:#9a492d;box-shadow:0 0 0 4px #fff8,0 2px 6px #233a3088}
+    .pin:focus-visible {z-index:4}
+    .pin sup {position:absolute;right:-7px;top:-6px;min-width:14px;padding:2px;border-radius:8px;background:#fffdf6;color:#284b3e;font-size:9px;line-height:1.1}
+    .connector {position:absolute;z-index:1;left:0;top:0;height:1px;transform-origin:left center;background:#a66f53;pointer-events:none;box-shadow:0 0 0 1px #fff8}
+    .bubble {position:absolute;right:2.1%;top:3.3%;z-index:5;width:clamp(190px,31%,335px);padding:14px;background:#fffdf6;border:1px solid #d8e0d3;border-radius:15px;box-shadow:0 12px 25px #2e51333b}
+    .bubble::before {content:"";position:absolute;left:-8px;top:33%;width:14px;height:14px;transform:rotate(45deg);background:inherit;border-left:1px solid #d8e0d3;border-bottom:1px solid #d8e0d3}
+    .bubble[data-off-map="true"]::before {display:none}
+    .bubble-head {display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-bottom:9px}
+    .bubble-meta {display:flex;align-items:center;gap:8px}
+    .bubble-close {width:25px;height:25px;padding:0;border:1px solid var(--line);border-radius:50%;background:transparent;color:var(--muted);line-height:1}
+    .tag {background:#e8eee2;color:#285541;border-radius:20px;padding:2px 9px;white-space:nowrap}
+    .thumb {position:relative;display:block;width:100%;padding:0;border:0;background:#e9ece2;border-radius:8px;overflow:hidden}
+    .thumb img {display:block;width:100%;height:clamp(115px,16vw,205px);object-fit:contain}
+    .caption {padding:11px 1px 1px;font-size:clamp(.85rem,1.3vw,.94rem);line-height:1.8;overflow-wrap:anywhere}
+    .checkin-copy {min-width:0}
+    .review-day {display:none}
+    .bubble[data-portrait="true"] .checkin-content {display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:start;gap:12px}
+    .bubble[data-portrait="true"] .thumb img {height:auto;max-height:230px}
+    .bubble[data-portrait="true"] .caption {padding:3px 0 0}
+    .place {font-weight:750}
+    .place-detail {color:var(--muted)}
+    .mood {background:#f1eadc;color:#613822;border-radius:4px;font-weight:700;box-decoration-break:clone}
+    .photos {display:flex;justify-content:center;align-items:center;gap:8px;margin-top:7px;font-size:.8rem}
+    .photos[hidden] {display:none}
+    .photos button,.off-map {border:1px solid var(--line);border-radius:7px;background:#fffdf6;padding:2px 9px}
+    .map-footer {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:8px 2px 0;color:var(--muted);font-size:.82rem}
+    .off-map {min-height:30px}
+    .off-map[aria-pressed="true"] {background:#9a492d;color:white;border-color:#9a492d}
+    .days {margin-top:18px}
+    .days h2 {font-size:1rem;margin-bottom:7px}
+    .day-list {display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:5px}
+    .day {min-height:38px;padding:0;background:#fffdf7;border:1px solid var(--line);border-radius:8px;font-size:.82rem;font-weight:650}
+    .day:hover {background:#e6efe3}
+    .day[aria-pressed="true"] {background:var(--forest);border-color:var(--forest);color:white}
+    .day:disabled {background:#eceee8;border-color:#dce1d9;color:#687269;cursor:default}
+    .daily-review {margin-top:12px;padding:clamp(13px,3vw,30px);border:1px solid var(--line);border-radius:15px;background:#fffdf7}
+    .daily-review .checkin-content {max-width:760px;margin:auto}
+    .daily-review .thumb img {height:auto;max-height:clamp(215px,48vw,420px)}
+    .daily-review .checkin-copy {padding-top:clamp(11px,2vw,19px)}
+    .daily-review .review-day {display:inline-block}
+    .daily-review .caption {padding:8px 0 0;font-size:clamp(1rem,2.1vw,1.3rem);line-height:1.8}
+    .daily-review[data-portrait="true"] .checkin-content {display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:clamp(12px,3.8vw,42px);align-items:center}
+    .daily-review[data-portrait="true"] .checkin-copy {padding-top:0}
+    .letters {margin-top:clamp(26px,5vw,46px)}
+    .letters h2 {font:700 clamp(25px,3.5vw,38px)/1.3 "Songti SC",STSong,SimSun,serif;letter-spacing:.02em;margin-bottom:15px}
+    .pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--line);border-radius:13px;overflow:hidden;margin-bottom:10px;background:#fffdf7}
+    .pair article {padding:clamp(13px,2.2vw,24px);min-width:0}
+    .pair article + article {border-left:1px solid var(--line);background:#eef2e7}
+    .pair h3 {margin-top:2px;font-size:1rem}
+    .answer {margin-top:7px;font-size:.94rem;white-space:pre-wrap;overflow-wrap:anywhere}
+    dialog {width:min(92vw,960px);max-height:94dvh;padding:9px;border:1px solid var(--line);border-radius:13px;background:#fffdf6;color:inherit}
+    dialog::backdrop {background:#15271ede}
+    dialog form {display:flex;justify-content:end;margin:0 0 7px}
+    dialog form button {border-radius:7px;border:1px solid var(--line);background:var(--paper);min-height:32px;padding:3px 12px}
+    dialog img {display:block;width:100%;max-height:78dvh;object-fit:contain;border-radius:7px;background:#e9ece2}
+    @media(max-width:760px) {
+      .bubble {position:relative;inset:auto;width:auto;margin:0;padding:11px 13px;border:0;border-radius:0;box-shadow:none;border-top:1px solid var(--line)}
+      .bubble::before,.connector {display:none}
+      .thumb img {height:clamp(155px,52vw,265px)}
+      .pin {width:24px;height:24px;font-size:.62rem;border-width:1.5px}
+      .pin sup {min-width:12px;font-size:8px;right:-5px;top:-5px}
+      .day-list {grid-template-columns:repeat(7,minmax(0,1fr))}
+    }
+    @media(max-width:480px) {
+      .pair {grid-template-columns:1fr}
+      .pair article + article {border-left:0;border-top:1px solid var(--line)}
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="back-link" id="back-link" href="../index.html" hidden><span aria-hidden="true">←</span>返回地图总览</a>
+    <header>
+      <div><p class="edition">龙大「慢游」日记 4.0</p><h1>我的 14 天情绪地图</h1></div>
+      <p class="name" id="name"></p>
+    </header>
+    <section aria-label="校园打卡地图">
+      <div class="frame" id="frame">
+        <div class="stage" id="stage">
+          <img class="map-image" id="map" alt="手绘校园地图">
+          <div class="connector" id="connector" hidden aria-hidden="true"></div>
+        </div>
+        <aside class="bubble" id="bubble" aria-label="当天的打卡照片和心情" hidden>
+          <div class="bubble-head">
+            <span class="tag" id="active-day"></span>
+            <div class="bubble-meta"><time class="date" id="active-date"></time><button class="bubble-close" id="bubble-close" type="button" aria-label="收起打卡">×</button></div>
+          </div>
+        </aside>
+      </div>
+      <div class="map-footer">
+        <p>点击地点看打卡。到过同一地点多次时，再点一次切换。</p>
+        <div id="off-map" hidden></div>
+      </div>
+    </section>
+    <section class="days" aria-labelledby="days-heading">
+      <h2 id="days-heading">按天回看</h2>
+      <nav class="day-list" id="days" aria-label="选择打卡日"></nav>
+      <article class="daily-review" id="daily-review" aria-label="按天回看的照片和心情"></article>
+    </section>
+    <section class="letters" aria-labelledby="letters-heading">
+      <h2 id="letters-heading">十四天后的回信</h2>
+      <div class="pair">
+        <article><p class="date" data-endpoint="1"></p><h3>想对未来的自己说</h3><p class="answer" id="message"></p></article>
+        <article><p class="date" data-endpoint="14"></p><h3>写给那天的自己</h3><p class="answer" id="reply"></p></article>
+      </div>
+      <div class="pair">
+        <article><p class="date" data-endpoint="1"></p><h3>那天想问的事</h3><p class="answer" id="question"></p></article>
+        <article><p class="date" data-endpoint="14"></p><h3>现在的回答</h3><p class="answer" id="answer"></p></article>
+      </div>
+    </section>
+  </main>
+  <dialog id="photo-dialog" aria-label="打卡照片大图">
+    <form method="dialog"><button type="submit" autofocus>关闭照片</button></form>
+    <img id="large-photo" alt="">
+  </dialog>
+  <template id="checkin-template">
+    <div class="checkin-content">
+      <div>
+        <button class="thumb" type="button" aria-label="放大打卡照片"><img alt=""></button>
+        <div class="photos" hidden>
+          <button class="previous-photo" type="button" aria-label="上一张照片">‹</button>
+          <span class="photo-count" aria-live="polite"></span>
+          <button class="next-photo" type="button" aria-label="下一张照片">›</button>
+        </div>
+      </div>
+      <div class="checkin-copy">
+        <p class="tag review-day"></p>
+        <p class="caption" aria-live="polite"><span class="caption-start"></span><strong class="place"></strong><span class="place-detail"></span>，你的心情是<strong class="mood"></strong>。</p>
+      </div>
+    </div>
+  </template>
+  <script>
+    const data = {"name":"ousun","days":[{"day":1,"date":"11月2日","code":10,"point":[0.46881,0.758594],"location":"涂辉龙楼、李贤义楼、星巴克","detail":"校巴上","mood":"上课","photos":["c52836642887c56810d0d3f7f1bccfb0942e5504049ee34661d9cb7a050b74f2"]},{"day":2,"date":"11月3日","code":21,"point":[0.482246,0.25],"location":"学勤书院","detail":"","mood":"平和","photos":["4f3a9bd5559932b45bfcc47596cdd17e162d53b79c0e33a59c8ac2597db5c687"]},{"day":3,"date":"11月4日","code":15,"point":[0.279271,0.535156],"location":"薯塔、科研楼","detail":"","mood":"放松","photos":["5c7aed3375cc098c542ca9e1b1029c24ca4bf576bc69a1eeda338307d0fe6e67"]},null,null,null,null,{"day":8,"date":"11月9日","code":4,"point":[0.78119,0.871094],"location":"教学楼A(TA)","detail":"","mood":"平和","photos":["1cee3aa73f809e42f127011592e0205518e1833f724480d5a7292c8dc5d38a1b"]},null,null,null,null,{"day":13,"date":"11月14日","code":8,"point":[0.557582,0.639844],"location":"学生中心","detail":"","mood":"平和","photos":["1635fe00401edf8ed16f02d9ee79e45a5e6c2c0611a1580db9f5232d52013370"]},null],"photos":{"c52836642887c56810d0d3f7f1bccfb0942e5504049ee34661d9cb7a050b74f2":"../assets/photos/c52836642887c56810d0d3f7f1bccfb0942e5504049ee34661d9cb7a050b74f2.jpg","4f3a9bd5559932b45bfcc47596cdd17e162d53b79c0e33a59c8ac2597db5c687":"../assets/photos/4f3a9bd5559932b45bfcc47596cdd17e162d53b79c0e33a59c8ac2597db5c687.jpg","5c7aed3375cc098c542ca9e1b1029c24ca4bf576bc69a1eeda338307d0fe6e67":"../assets/photos/5c7aed3375cc098c542ca9e1b1029c24ca4bf576bc69a1eeda338307d0fe6e67.jpg","1cee3aa73f809e42f127011592e0205518e1833f724480d5a7292c8dc5d38a1b":"../assets/photos/1cee3aa73f809e42f127011592e0205518e1833f724480d5a7292c8dc5d38a1b.jpg","1635fe00401edf8ed16f02d9ee79e45a5e6c2c0611a1580db9f5232d52013370":"../assets/photos/1635fe00401edf8ed16f02d9ee79e45a5e6c2c0611a1580db9f5232d52013370.jpg"},"letters":{"1":["事事顺意！","工作完成了吗？"]},"base":"../assets/campus.jpg","width":2084,"height":1280};
+    const find = (id) => document.getElementById(id);
+    const stage = find("stage");
+    const bubble = find("bubble");
+    const connector = find("connector");
+    const map = find("map");
+    const dialog = find("photo-dialog");
+    const largePhoto = find("large-photo");
+    if (new URLSearchParams(window.location.search).get("overview") === "1") find("back-link").hidden = false;
+    map.width = data.width;
+    map.height = data.height;
+    map.src = data.base;
+    find("name").textContent = data.name + "的慢游日记";
+    for (const [day, fields] of [[1, ["message", "question"]], [14, ["reply", "answer"]]]) {
+      const answers = data.letters[day];
+      fields.forEach((field, index) => {
+        find(field).textContent = answers ? answers[index] || "未填写" : "当天暂无通过审核的打卡";
+      });
+    }
+    for (const label of document.querySelectorAll("[data-endpoint]")) {
+      const day = Number(label.dataset.endpoint);
+      label.textContent = `第 ${day} 天 · ${data.days[day - 1]?.date || "暂无打卡"}`;
+    }
+
+    const locations = new Map();
+    const dayButtons = [];
+    const locationButtons = new Map();
+    let selectedDay = -1;
+    let selectedPhoto = 0;
+    let cardTrigger;
+    const checkinTemplate = find("checkin-template");
+    const cards = [bubble, find("daily-review")].map(panel => {
+      panel.append(checkinTemplate.content.cloneNode(true));
+      const field = (selector) => panel.querySelector(selector);
+      const photo = field(".thumb img");
+      const orient = () => { panel.dataset.portrait = String(photo.naturalHeight > photo.naturalWidth); };
+      photo.addEventListener("load", orient);
+      field(".thumb").onclick = () => {
+        largePhoto.src = photo.src;
+        largePhoto.alt = photo.alt;
+        dialog.showModal();
+      };
+      field(".previous-photo").onclick = () => changePhoto(-1);
+      field(".next-photo").onclick = () => changePhoto(1);
+      return {
+        photo, orient,
+        controls: field(".photos"), count: field(".photo-count"),
+        day: field(".review-day"), start: field(".caption-start"), place: field(".place"),
+        detail: field(".place-detail"), mood: field(".mood"),
+      };
+    });
+
+    data.days.forEach((entry, index) => {
+      const button = document.createElement("button");
+      button.className = "day";
+      button.textContent = String(index + 1).padStart(2, "0");
+      const label = entry?.location || "暂无通过审核的打卡";
+      button.setAttribute("aria-label", `第 ${index + 1} 天 · ${label}`);
+      button.setAttribute("aria-pressed", "false");
+      button.title = entry ? `${entry.date} · ${label}` : label;
+      button.disabled = !entry;
+      if (entry) {
+        if (!locations.has(entry.code)) locations.set(entry.code, []);
+        locations.get(entry.code).push(index);
+        button.onclick = () => selectDay(index);
+      }
+      dayButtons.push(button);
+      find("days").append(button);
+    });
+
+    for (const [code, indices] of locations) {
+      const entry = data.days[indices[0]];
+      const button = document.createElement("button");
+      const description = `${code} 号 ${entry.location} · 第 ${indices.map((i) => i + 1).join("、")} 天`;
+      button.setAttribute("aria-label", description);
+      button.setAttribute("aria-pressed", "false");
+      button.title = description;
+      button.onclick = () => {
+        const current = bubble.hidden ? -1 : indices.indexOf(selectedDay);
+        selectDay(indices[(current + 1) % indices.length], button);
+      };
+      locationButtons.set(code, button);
+      if (entry.point) {
+        button.className = "pin";
+        button.textContent = code;
+        button.style.left = `${entry.point[0] * 100}%`;
+        button.style.top = `${entry.point[1] * 100}%`;
+        if (indices.length > 1) {
+          const count = document.createElement("sup");
+          count.textContent = indices.length;
+          count.setAttribute("aria-hidden", "true");
+          button.append(count);
+        }
+        stage.append(button);
+      } else {
+        button.className = "off-map";
+        button.textContent = `图外地点 · ${entry.location}`;
+        find("off-map").hidden = false;
+        find("off-map").append(button);
+      }
+    }
+
+    function drawConnector() {
+      const point = !bubble.hidden && data.days[selectedDay]?.point;
+      connector.hidden = !point;
+      if (!point) return;
+      const startX = point[0] * stage.clientWidth;
+      const startY = point[1] * stage.clientHeight;
+      const dx = bubble.offsetLeft - startX;
+      const dy = bubble.offsetTop + bubble.offsetHeight * .33 - startY;
+      connector.style.left = `${startX}px`;
+      connector.style.top = `${startY}px`;
+      connector.style.width = `${Math.hypot(dx, dy)}px`;
+      connector.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
+    }
+
+    function showPhoto() {
+      const entry = data.days[selectedDay];
+      for (const card of cards) {
+        card.photo.src = data.photos[entry.photos[selectedPhoto]];
+        if (card.photo.complete) card.orient();
+        card.photo.alt = `第 ${entry.day} 天打卡照片 ${selectedPhoto + 1}`;
+        card.controls.hidden = entry.photos.length < 2;
+        card.count.textContent = `${selectedPhoto + 1} / ${entry.photos.length}`;
+      }
+    }
+
+    function updateSelection() {
+      dayButtons.forEach((button, i) => button.setAttribute("aria-pressed", i === selectedDay));
+      for (const [code, button] of locationButtons) {
+        button.setAttribute("aria-pressed", code === data.days[selectedDay]?.code);
+      }
+    }
+
+    function selectDay(index, trigger) {
+      selectedDay = index;
+      selectedPhoto = 0;
+      cardTrigger = trigger;
+      const entry = data.days[index];
+      bubble.hidden = !trigger;
+      bubble.dataset.offMap = String(!entry.point);
+      find("active-day").textContent = `第 ${entry.day} 天${entry.point ? "" : " · 图外"}`;
+      find("active-date").textContent = entry.date;
+      for (const card of cards) {
+        card.day.textContent = `第 ${entry.day} 天`;
+        card.start.textContent = `${entry.date}，你在`;
+        card.place.textContent = entry.location;
+        card.detail.textContent = entry.detail ? `（${entry.detail}）` : "";
+        card.mood.textContent = `「${entry.mood || "未填写"}」`;
+      }
+      updateSelection();
+      showPhoto();
+      drawConnector();
+      if (trigger && getComputedStyle(bubble).position === "relative") bubble.scrollIntoView({block: "nearest"});
+    }
+
+    function changePhoto(direction) {
+      const total = data.days[selectedDay].photos.length;
+      selectedPhoto = (selectedPhoto + direction + total) % total;
+      showPhoto();
+    }
+
+    find("bubble-close").onclick = () => {
+      bubble.hidden = true;
+      drawConnector();
+      cardTrigger.focus({preventScroll: true});
+    };
+    const firstDay = data.days.findIndex(entry => entry !== null);
+    if (firstDay >= 0) {
+      selectDay(firstDay);
+    } else {
+      const message = document.createElement("p");
+      message.textContent = "暂无通过审核的打卡。";
+      find("daily-review").replaceChildren(message);
+    }
+    const resize = new ResizeObserver(drawConnector);
+    resize.observe(stage);
+    resize.observe(bubble);
+  </script>
+</body>
+</html>
